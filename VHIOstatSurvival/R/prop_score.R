@@ -82,9 +82,10 @@
 #'   `plot_love_iptw = TRUE`. Default `list()`.
 #' @param table.show Logical. If `TRUE`, print the merged baseline table
 #'   (weighted vs. unweighted). Default `FALSE`.
-#' @param table.show.html Logical. If `TRUE`, write the table as raw HTML via
-#'   [cat()] (useful for `results = "asis"` chunks in R Markdown).
-#'   Default `FALSE`.
+#' @param table.show.html Logical. If `TRUE`, write the table via [cat()] as
+#'   a Pandoc raw-HTML block (```` ```{=html} ````), so Pandoc does not parse
+#'   the table's HTML as Markdown. Use it in R Markdown chunks with
+#'   `results = "asis"`. Default `FALSE`.
 #' @param ... Further arguments passed to [WeightIt::weightit()].
 #'
 #' @return `data` with an additional column `weights_<estimand>` (e.g.
@@ -297,7 +298,12 @@ prop_score <- function(data,
     }
 
     if (isTRUE(table.show.html)) {
-      cat(gt::as_raw_html(gtsummary::as_gt(tab_final)))
+      # Wrap the HTML in a raw-HTML block so Pandoc passes it through
+      # unchanged instead of parsing the <div>s inside the table as Markdown
+      # (which left divs unclosed and broke the section/tabset structure).
+      # Blank lines before and after keep it a separate block.
+      html <- as.character(gt::as_raw_html(gtsummary::as_gt(tab_final)))
+      cat("\n\n```{=html}\n", html, "\n```\n\n", sep = "")
     }
     if (isTRUE(table.show)) {
       print(tab_final)
